@@ -1,0 +1,30 @@
+server:
+  port: ${PORT:8082}
+
+spring:
+  application:
+    name: notification-worker
+  datasource:
+    url: jdbc:h2:mem:notifications;DB_CLOSE_DELAY=-1
+    username: sa
+    password: ""
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
+
+app:
+  aws:
+    region: ${AWS_REGION:us-east-1}
+    # LocalStack edge port. Set AWS_ENDPOINT to empty to talk to real AWS.
+    endpoint: ${AWS_ENDPOINT:http://localhost:4566}
+    # LocalStack's documented default credentials ("test"/"test"). Not real secrets.
+    access-key: ${AWS_ACCESS_KEY_ID:test}
+    secret-key: ${AWS_SECRET_ACCESS_KEY:test}
+    charge-paid-queue: ${CHARGE_PAID_QUEUE:charge-paid}
+  worker:
+    polling-enabled: ${WORKER_POLLING_ENABLED:true}
+    poll-delay-ms: 1000
