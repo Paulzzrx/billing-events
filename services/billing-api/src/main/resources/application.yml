@@ -1,0 +1,36 @@
+server:
+  port: ${PORT:8081}
+
+spring:
+  application:
+    name: billing-api
+  datasource:
+    url: jdbc:h2:mem:billing;DB_CLOSE_DELAY=-1
+    username: sa
+    password: ""
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
+  web:
+    # Always answer validation errors in English, whatever the machine's language is.
+    locale: en
+    locale-resolver: fixed
+
+app:
+  aws:
+    region: ${AWS_REGION:us-east-1}
+    # LocalStack edge port. Set AWS_ENDPOINT to empty to talk to real AWS.
+    endpoint: ${AWS_ENDPOINT:http://localhost:4566}
+    # LocalStack's documented default credentials ("test"/"test"). Not real secrets.
+    access-key: ${AWS_ACCESS_KEY_ID:test}
+    secret-key: ${AWS_SECRET_ACCESS_KEY:test}
+    receipts-bucket: ${RECEIPTS_BUCKET:billing-receipts}
+    charge-paid-queue: ${CHARGE_PAID_QUEUE:charge-paid}
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
