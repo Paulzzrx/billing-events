@@ -1,0 +1,61 @@
+# Everything runs locally and for free: LocalStack emulates S3 + SQS.
+# Usage: docker compose up --build
+services:
+  localstack:
+    # 4.14.0 = last free Community image. Newer LocalStack images need an auth token.
+    image: localstack/localstack:4.14.0
+    ports:
+      - "4566:4566"
+    environment:
+      SERVICES: s3,sqs
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:4566/_localstack/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # One-shot container: runs infra/terraform against LocalStack, then exits.
+  terraform:
+    image: hashicorp/terraform:1.17.3
+    depends_on:
+      localstack:
+        condition: service_healthy
+    volumes:
+      - ./infra/terraform:/src:ro
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >
+        mkdir -p /work && cp /src/*.tf /src/.terraform.lock.hcl /work/ && cd /work &&
+        terraform init -input=false &&
+        terraform apply -auto-approve -input=false -var=localstack_endpoint=http://localstack:4566
+
+  billing-api:
+    build:
+      context: .
+      dockerfile: services/billing-api/Dockerfile
+    ports:
+      - "8081:8081"
+    environment:
+      AWS_ENDPOINT: http://localstack:4566
+      AWS_REGION: us-east-1
+      # LocalStack default credentials (not real secrets)
+      AWS_ACCESS_KEY_ID: test
+      AWS_SECRET_ACCESS_KEY: test
+    depends_on:
+      terraform:
+        condition: service_completed_successfully
+
+  notification-worker:
+    build:
+      context: .
+      dockerfile: services/notification-worker/Dockerfile
+    ports:
+      - "8082:8082"
+    environment:
+      AWS_ENDPOINT: http://localstack:4566
+      AWS_REGION: us-east-1
+      AWS_ACCESS_KEY_ID: test
+      AWS_SECRET_ACCESS_KEY: test
+    depends_on:
+      terraform:
+        condition: service_completed_successfully
